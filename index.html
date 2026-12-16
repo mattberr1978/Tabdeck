@@ -525,7 +525,8 @@ let eqCtx = null, eqAn = null, eqStream = null, eqRaf = 0, eqBuf = null, eqPrev 
 let eqLevels = new Array(EQ_BANDS).fill(0), eqPeaks = new Array(EQ_BANDS).fill(0), eqColors = null, eqTick = 0, eqT0 = 0;
 let kBins = [1, 1], sBinsA = [1, 1], sBinsB = [1, 1];
 let eqAvgL = 1, eqAvgS = 1, kickPulse = 0, snarePulse = 0, lastKick = 0, lastSnare = 0;
-let eqEnv = [], eqEst = [], eqScale = 1, eqBpm = 0, eqLastTempo = 0;
+let eqEnv = [], eqScale = 1, eqBpm = 0, eqLastTempo = 0;
+let eqAn3 = null, eqBuf3 = null, eqPrev3 = null, eqOnBands = [], eqOnAvg = [];
 function eqMsg(text, btn){ $("eqmsg").textContent = text; $("eqenable").classList.toggle("hide", !btn); }
 function eqShow(){
   const v = eqBpm ? Math.round(eqBpm * eqScale) : 0;
@@ -535,47 +536,93 @@ function eqShow(){
   $("eqdouble").classList.toggle("on", eqScale === 2);
 }
 function eqReset(){
-  eqEnv = []; eqEst = []; eqBpm = 0; eqScale = 1; eqLastTempo = 0;
+  eqEnv = []; eqBpm = 0; eqScale = 1; eqLastTempo = 0; eqUpd = 0; if(typeof eqHist !== "undefined") eqHist.fill(0);
   eqChroma.fill(0); eqKeyFrames = 0; eqKeyRes = null;
   if($("eqnum")){ eqShow(); eqKeyRender(); }
 }
-// Tempo from an onset-strength envelope: [{t (ms), v}], using autocorrelation on a 100 Hz grid.
+// Tempo from an onset-strength envelope: [{t (ms), v}]. Autocorrelation on a 200 Hz grid with harmonic
+// enhancement; each candidate is refined from its own multiples (2L, 3L, 4L) for sub-BPM precision.
 function eqTempo(env){
-  if(env.length < 100) return null;
-  const t1 = env[env.length - 1].t, t0 = Math.max(env[0].t, t1 - 8000);
-  if(t1 - t0 < 4500) return null;
-  const step = 10, n = Math.floor((t1 - t0) / step);
+  if(env.length < 150) return null;
+  const t1 = env[env.length - 1].t, t0 = Math.max(env[0].t, t1 - 12000);
+  if(t1 - t0 < 5000) return null;
+  const step = 5, n = Math.floor((t1 - t0) / step);
   const x = new Float32Array(n); let j = 0;
+  while(j < env.length - 2 && env[j + 1].t < t0) j++;
   for(let i = 0; i < n; i++){
     const t = t0 + i * step;
     while(j < env.length - 2 && env[j + 1].t < t) j++;
     const a = env[j], b = env[j + 1], u = b.t > a.t ? Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t))) : 0;
     x[i] = a.v + (b.v - a.v) * u;
   }
-  const y = new Float32Array(n), w = 60; let acc = 0;
+  const y = new Float32Array(n), w = 120; let acc = 0;
   for(let i = 0; i < n; i++){ acc += x[i]; if(i >= w) acc -= x[i - w]; y[i] = Math.max(0, x[i] - acc / Math.min(i + 1, w)); }
   let e0 = 0; for(let i = 0; i < n; i++) e0 += y[i] * y[i];
   if(e0 < 1e-6) return null;
-  const minLag = Math.round(60000 / 200 / step), maxLag = Math.round(60000 / 60 / step), ac = {};
-  for(let L = minLag - 1; L <= maxLag + 1; L++){
+  const minLag = Math.round(60000 / 210 / step), maxLag = Math.round(60000 / 55 / step);
+  const lim = Math.min(n - 20, 4 * maxLag + 10), ac = new Float32Array(lim + 1);
+  for(let L = 1; L <= lim; L++){
     let sum = 0; for(let i = 0; i + L < n; i++) sum += y[i] * y[i + L];
     ac[L] = (sum / (n - L)) / (e0 / n);
   }
-  let best = 0, bestScore = -1;
-  for(let L = minLag; L <= maxLag; L++){
-    if(!(ac[L] > ac[L - 1] && ac[L] >= ac[L + 1])) continue;
-    const bpm = 60000 / (L * step), prior = Math.exp(-0.5 * Math.pow(Math.log2(bpm / 110) / 0.9, 2));
-    if(ac[L] * prior > bestScore){ bestScore = ac[L] * prior; best = L; }
+  const s = new Float32Array(maxLag + 2);
+  for(let L = minLag - 1; L <= maxLag + 1; L++){
+    let v = ac[L], wt = 1;
+    if(2 * L <= lim){ v += 0.5 * ac[2 * L]; wt += 0.5; }
+    if(4 * L <= lim){ v += 0.25 * ac[4 * L]; wt += 0.25; }
+    s[L] = v / wt;
   }
-  if(!best) return null;
-  const d = ac[best - 1] - 2 * ac[best] + ac[best + 1];
-  const L2 = best + (d !== 0 ? 0.5 * (ac[best - 1] - ac[best + 1]) / d : 0);
-  return {bpm: 60000 / (L2 * step), conf: ac[best]};
+  const peaks = [];
+  for(let L = minLag; L <= maxLag; L++){
+    if(!(s[L] > s[L - 1] && s[L] >= s[L + 1]) || s[L] <= 0) continue;
+    const bpm0 = 60000 / (L * step), prior = Math.exp(-0.5 * Math.pow(Math.log2(bpm0 / 120) / 1.3, 2));
+    peaks.push({L, sc: s[L] * prior, raw: s[L]});
+  }
+  peaks.sort((a, b) => b.sc - a.sc);
+  const cands = [];
+  for(const p of peaks){
+    if(cands.length >= 3) break;
+    if(cands.some(c => Math.abs(c.L / p.L - 1) < 0.05)) continue;
+    // refine from multiples of the lag: each multiple's position error is divided by its multiplier
+    let num = 0, den = 0;
+    for(let m = 1; m <= 4; m++){
+      const c = m * p.L, lo = Math.round(c * 0.97), hi = Math.round(c * 1.03);
+      if(hi + 1 > lim) break;
+      let bi = lo; for(let k = lo; k <= hi; k++) if(ac[k] > ac[bi]) bi = k;
+      if(bi === lo || bi === hi || ac[bi] <= 0) continue;
+      const d = ac[bi - 1] - 2 * ac[bi] + ac[bi + 1];
+      const pos = bi + (d !== 0 ? 0.5 * (ac[bi - 1] - ac[bi + 1]) / d : 0);
+      num += ac[bi] * pos / m; den += ac[bi];
+    }
+    const per = den > 0 ? num / den : p.L;
+    cands.push({L: p.L, bpm: 60000 / (per * step), score: p.sc, raw: p.raw});
+  }
+  return cands.length ? {cands, conf: cands[0].raw} : null;
 }
+// Long-term tempo vote: every estimate adds a bump to a decaying histogram (0.5 BPM bins); the winner only
+// changes when a rival clearly out-votes it, so the number stays calm.
+const EQ_H0 = 50, EQ_HN = 340;
+let eqHist = new Float32Array(EQ_HN), eqUpd = 0;
 function eqUpdateTempo(){
   const r = eqTempo(eqEnv);
-  if(r && r.conf > 0.1){ eqEst.push(r.bpm); if(eqEst.length > 8) eqEst.shift(); }
-  if(eqEst.length >= 3){ eqBpm = [...eqEst].sort((a, b) => a - b)[Math.floor(eqEst.length / 2)]; eqShow(); }
+  for(let i = 0; i < EQ_HN; i++) eqHist[i] *= 0.96;
+  if(r && r.conf > 0.08){
+    eqUpd++;
+    for(const c of r.cands){
+      if(c.bpm < EQ_H0 || c.bpm > EQ_H0 + EQ_HN / 2) continue;
+      const sg = Math.max(0.8, c.bpm * 0.008), k0 = Math.max(0, Math.floor((c.bpm - 4 * sg - EQ_H0) * 2)), k1 = Math.min(EQ_HN - 1, Math.ceil((c.bpm + 4 * sg - EQ_H0) * 2));
+      for(let k = k0; k <= k1; k++){ const d = (EQ_H0 + k / 2 - c.bpm) / sg; eqHist[k] += c.score * Math.exp(-0.5 * d * d); }
+    }
+  }
+  if(eqUpd < 3) return;
+  let bk = 0; for(let k = 1; k < EQ_HN; k++) if(eqHist[k] > eqHist[bk]) bk = k;
+  const mass = b => { let m = 0; const c = EQ_H0 + b / 2; for(let k = Math.max(0, b - 4); k <= Math.min(EQ_HN - 1, b + 4); k++) m += eqHist[k]; return m; };
+  const bpmAt = b => { let num = 0, den = 0; for(let k = Math.max(0, b - 4); k <= Math.min(EQ_HN - 1, b + 4); k++){ num += eqHist[k] * (EQ_H0 + k / 2); den += eqHist[k]; } return den ? num / den : EQ_H0 + b / 2; };
+  const cand = bpmAt(bk);
+  if(!eqBpm) eqBpm = cand;
+  else if(Math.abs(cand / eqBpm - 1) < 0.03) eqBpm = 0.6 * eqBpm + 0.4 * cand;
+  else { const cur = Math.round((eqBpm - EQ_H0) * 2); if(mass(bk) > 1.3 * mass(Math.max(0, Math.min(EQ_HN - 1, cur)))) eqBpm = cand; }
+  eqShow();
 }
 function keyShort(k){
   const m = String(k || "").trim().match(/^([A-Ga-g])([#b♯♭]?)\s*(major|maj|minor|min|m)?$/i);
@@ -643,6 +690,11 @@ async function eqStart(){
   eqAn2 = eqCtx.createAnalyser(); eqAn2.fftSize = 8192; eqAn2.smoothingTimeConstant = 0.6; eqSrc.connect(eqAn2);
   eqBuf2 = new Float32Array(eqAn2.frequencyBinCount); eqBw2 = eqCtx.sampleRate / 8192;
   eqKLo = Math.max(1, Math.floor(130 / eqBw2)); eqKHi = Math.min(eqBuf2.length - 2, Math.floor(2000 / eqBw2));
+  eqAn3 = eqCtx.createAnalyser(); eqAn3.fftSize = 1024; eqAn3.smoothingTimeConstant = 0; eqSrc.connect(eqAn3);
+  eqBuf3 = new Float32Array(eqAn3.frequencyBinCount); eqPrev3 = new Float32Array(eqAn3.frequencyBinCount).fill(-100);
+  { const bw3 = eqCtx.sampleRate / 1024, ed = [50, 100, 200, 400, 800, 1600, 3200, 6400];
+    eqOnBands = []; eqOnAvg = [];
+    for(let i = 0; i < ed.length - 1; i++){ eqOnBands.push([Math.max(1, Math.round(ed[i] / bw3)), Math.max(1, Math.round(ed[i + 1] / bw3) - 1)]); eqOnAvg.push(1); } }
   eqBuf = new Float32Array(eqAn.frequencyBinCount); eqPrev = new Float32Array(eqAn.frequencyBinCount).fill(-100);
   const bw = eqCtx.sampleRate / eqAn.fftSize, bin = f => Math.max(1, Math.round(f / bw));
   kBins = [bin(40), bin(150)]; sBinsA = [bin(150), bin(320)]; sBinsB = [bin(1800), bin(5500)];
@@ -663,8 +715,23 @@ function eqStop(){
   cancelAnimationFrame(eqRaf);
   if(eqStream) eqStream.getTracks().forEach(t => t.stop());
   if(eqCtx) eqCtx.close();
-  eqCtx = eqAn = eqAn2 = eqStream = null;
+  eqCtx = eqAn = eqAn2 = eqAn3 = eqStream = null;
   eqLevels.fill(0); eqPeaks.fill(0); eqReset();
+}
+// Onset strength: half-wave-rectified level rise in 7 octave bands, each scaled by its own running average so
+// no single band (a loud bass line, say) swamps the others. Works for drums and strummed guitar alike.
+function eqOnset(){
+  eqAn3.getFloatFrequencyData(eqBuf3);
+  let tot = 0;
+  for(let b = 0; b < eqOnBands.length; b++){
+    const [lo, hi] = eqOnBands[b]; let sum = 0, cnt = 0;
+    for(let k = lo; k <= hi; k++){ const d = Math.max(-90, eqBuf3[k]) - Math.max(-90, eqPrev3[k]); if(d > 0) sum += d; cnt++; }
+    const f = cnt ? sum / cnt : 0, r = f / Math.max(eqOnAvg[b], 0.5);
+    eqOnAvg[b] = eqOnAvg[b] * 0.97 + f * 0.03;
+    tot += Math.min(r, 5) * (b < 3 ? 1.2 : 0.9);
+  }
+  eqPrev3.set(eqBuf3);
+  return tot / eqOnBands.length;
 }
 function eqLoop(){
   if(!eqAn) return;
@@ -684,8 +751,8 @@ function eqLoop(){
   if(now - eqT0 > 800){
     if(rl > 2.2 && now - lastKick > 140){ kickPulse = 1; lastKick = now; }
     if(rs > 2.2 && now - lastSnare > 120){ snarePulse = 1; lastSnare = now; }
-    eqEnv.push({t: now, v: rl + 0.7 * rs});
-    while(eqEnv.length && now - eqEnv[0].t > 9000) eqEnv.shift();
+    eqEnv.push({t: now, v: eqOnset()});
+    while(eqEnv.length && now - eqEnv[0].t > 13000) eqEnv.shift();
     if(now - eqLastTempo > 500){ eqLastTempo = now; eqUpdateTempo(); }
     if(now - eqLastKey > 125){ eqLastKey = now; eqAn2.getFloatFrequencyData(eqBuf2); eqKeyFeed(eqBuf2); }
   }
