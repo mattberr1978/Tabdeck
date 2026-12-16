@@ -7,151 +7,156 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tabdeck</title>
 <style>
-:root{--bg:#16130f;--panel:#201b15;--ink:#efe6d8;--dim:#9a8f7e;--line:#3a3227;--acc:#e8b04a;--ok:#7fc08a}
-@media (prefers-color-scheme: light){:root{--bg:#f3ede1;--panel:#e9e0cf;--ink:#231d14;--dim:#6f6552;--line:#cfc3ac;--acc:#a8650a;--ok:#2f7a40}}
+/* Tokens. --line is for dividers; --edge is for control borders and meets 3:1. */
+:root{--bg:#16130f;--panel:#201b15;--ink:#efe6d8;--dim:#9a8f7e;--line:#3a3227;--edge:#75685a;--acc:#e8b04a;--onacc:#1a1409;--ok:#7fc08a;--danger:#e07a5f;
+  --infow:clamp(300px,24vw,400px);--eqw:var(--infow);--artsz:clamp(120px,18vh,200px);--bh:calc(var(--artsz) + 32px);--art:none}
+@media (prefers-color-scheme: light){:root{--bg:#f3ede1;--panel:#e9e0cf;--ink:#231d14;--dim:#5f5644;--line:#cfc3ac;--edge:#857661;--acc:#8a5208;--onacc:#fff8ec;--ok:#2f7a40;--danger:#a63d24}}
+main.hastab{--artsz:88px}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column}
-header{display:flex;gap:14px;align-items:center;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
-#art{width:52px;height:52px;border-radius:4px;background:var(--line);object-fit:cover}
-#meta{flex:1;min-width:0}
-#title{font-size:24px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#artist{color:var(--dim)}
-#transport{display:flex;align-items:center;gap:18px;padding:10px 16px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--panel) 70%,transparent)}
-#transport .btns{display:flex;align-items:center;gap:8px}
-#transport button{width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:transparent}
-#transport button:hover{border-color:var(--acc)}
-#transport button svg{width:22px;height:22px}
-#transport button.round{width:56px;height:56px;background:var(--acc);border-color:var(--acc);color:#1a1409}
-#transport button.round svg{width:26px;height:26px}
-#seek{flex:1;min-width:80px;accent-color:var(--acc);height:28px;cursor:pointer}
-#t-el,#t-du{font-variant-numeric:tabular-nums;color:var(--dim);min-width:3.2em}
-#t-el{text-align:right}
-@media (max-width:700px){#transport{gap:8px}#transport .btns{gap:4px}}
-button,select,input,textarea{font:inherit;color:inherit}
-button{background:transparent;border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
-button:hover{border-color:var(--acc)}
-button.primary{background:var(--acc);color:#1a1409;border-color:var(--acc);font-weight:600}
-button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line);color:var(--dim)}
-.tools label{display:flex;gap:6px;align-items:center}
-select,input[type=text],input[type=password]{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
-main{flex:1;min-height:0;position:relative}
-#tab{position:absolute;inset:0;overflow:auto;padding:24px 28px 60vh;margin:0;font:20px/1.6 ui-monospace,"SF Mono",Menlo,"Cascadia Mono",Consolas,"Courier New",monospace;white-space:pre;tab-size:4}
-#empty,#setup{max-width:560px;margin:8vh auto;padding:0 20px}
-#empty h2,#setup h2{margin:0 0 8px;font-size:22px}
-textarea{width:100%;height:42vh;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;font:14px/1.5 ui-monospace,"SF Mono",Menlo,"Cascadia Mono",Consolas,monospace}
-.row{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+body::before{content:"";position:fixed;inset:0;background-image:var(--art);background-size:cover;background-position:center;filter:blur(70px) saturate(1.3);opacity:.3;transform:scale(1.2);z-index:-1;pointer-events:none}
+a{color:var(--acc)}
 code{background:var(--panel);padding:1px 5px;border-radius:3px}
 .hide{display:none!important}
-.uglink{display:grid;gap:8px;margin:0 0 18px}
-.uglink label{display:flex;flex-direction:column;gap:2px;color:var(--dim);font-size:13px}
-.uglink input{padding:8px 10px;font-size:14px}
-.uglink .row2{display:flex;align-items:center;gap:10px}
-#ugnote{color:var(--dim);font-size:13px}
-#eq{position:absolute;right:0;top:0;bottom:0;width:var(--eqw);display:flex;flex-direction:column;border-left:1px solid var(--line);background:color-mix(in srgb,var(--panel) 80%,transparent);backdrop-filter:blur(10px)}
-#eqc{flex:1;width:100%;min-height:0;display:block}
-#eqbar{padding:8px 12px;font-size:13px;color:var(--dim);border-top:1px solid var(--line)}
-#eqbar button{margin-top:6px;width:100%}
-#eqbpm{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);color:var(--dim);font-size:14px}
-#eqnum{font-size:28px;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums;min-width:1.9em}
-#eqdot{width:16px;height:16px;border-radius:50%;background:var(--acc);opacity:.25;flex:none}
-#eqbpm button{padding:2px 8px;font-size:13px}
-#eqbpm button:first-of-type{margin-left:auto}
-#eqbpm button.on{border-color:var(--acc);color:var(--acc)}
-#eqkey{padding:8px 12px 10px;border-bottom:1px solid var(--line);color:var(--dim);font-size:13px}
-#eqkey .lbl{font-size:11px;letter-spacing:.08em}
-#eqkey b{display:block;font-size:24px;line-height:1.25;color:var(--ink)}
-main.eq #tab{right:var(--eqw)}
-main.eq #empty{right:var(--eqw)}
-@media (max-width:800px){#eq{display:none}main.eq #tab{right:0}main.eq #empty{right:0}}
-#ugopen{width:100%;padding:12px;font-size:16px}
-:root{--infow:clamp(300px,24vw,400px);--eqw:var(--infow);--artsz:clamp(150px,22vh,250px);--bh:calc(var(--artsz) + 40px);--art:none}
-body::before{content:"";position:fixed;inset:0;background-image:var(--art);background-size:cover;background-position:center;filter:blur(70px) saturate(1.3);opacity:.3;transform:scale(1.2);z-index:-1;pointer-events:none}
-body:has(main.info) #art{display:none}
-#info{position:absolute;left:0;top:0;bottom:0;width:var(--infow);overflow:auto;padding:24px;border-right:1px solid var(--line);background:color-mix(in srgb,var(--panel) 80%,transparent);backdrop-filter:blur(10px)}
-#bigart{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--line);box-shadow:0 18px 40px rgba(0,0,0,.45)}
-#info h2{margin:20px 0 4px;font-size:30px;font-weight:800;line-height:1.15}
-#ialb{color:var(--dim);font-size:18px}
-#facts{margin:18px 0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tile{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-width:0}
-.tile .k{display:block;color:var(--dim);font-size:13px}
-.tile .v{display:block;font-size:20px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.fields label{display:flex;flex-direction:column;gap:2px;color:var(--dim);font-size:13px}
-.fields .wide{grid-column:1/-1}
-.fields input,.fields textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;height:auto;font-size:16px}
-.fields textarea{height:110px;line-height:1.4;font-family:inherit;resize:vertical}
-#afnote{color:var(--dim);font-size:13px;margin:0 0 8px}
-main.info #tab{left:var(--infow)}
-main #empty{position:absolute;inset:0;max-width:none;margin:0;padding:48px 56px;display:flex;flex-direction:column;justify-content:center}
-main.info #empty{left:var(--infow)}
-#empty h2{font-size:40px;line-height:1.1;margin:0 0 20px}
-#empty ol{font-size:20px;line-height:1.6;max-width:44ch;padding-left:1.3em;margin:0 0 28px}
-#empty .row button{font-size:17px;padding:12px 22px}
-#f-key,#f-bpm{font-size:24px;font-weight:700}
-#recent{border-top:1px solid var(--line);background:color-mix(in srgb,var(--panel) 85%,transparent);backdrop-filter:blur(10px);padding:10px 16px 12px}
-#recent h3{margin:0 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:600}
-.strip{display:flex;gap:14px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:thin}
-.strip+h3{margin-top:6px}
-.song{flex:0 0 auto;display:flex;gap:10px;align-items:center;width:240px;padding:2px}
-.song>div{min-width:0}
-.song img{width:68px;height:68px;border-radius:6px;object-fit:cover;background:var(--line);box-shadow:0 4px 12px rgba(0,0,0,.35)}
-.song b,.artist b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.song small,.artist small{color:var(--dim);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.song.now{outline:2px solid var(--acc);outline-offset:1px;border-radius:8px}
-.artist{flex:0 0 auto;width:96px;text-align:center}
-.artist img{width:76px;height:76px;border-radius:50%;object-fit:cover;background:var(--line);box-shadow:0 4px 12px rgba(0,0,0,.35)}
-#recentmsg{color:var(--dim);margin:0}
-#recentmsg button{margin-left:8px}
-button.song,button.artist{background:transparent;border:0;border-radius:10px;color:inherit;cursor:pointer;text-align:left;font:inherit}
-button.artist{text-align:center;padding:4px}
-button.song{padding:4px}
-button.song:hover,button.artist:hover{background:color-mix(in srgb,var(--acc) 18%,transparent)}
-button.song:hover img,button.artist:hover img{filter:brightness(1.15)}
-.songcell{position:relative;flex:0 0 auto}
-.gt{position:absolute;left:50px;bottom:6px;width:28px;height:28px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--bg);border:1px solid var(--line);color:var(--dim);cursor:pointer}
-.gt svg{width:16px;height:16px}
-.gt:hover{border-color:var(--acc);color:var(--acc)}
-.gt.has{background:var(--acc);border-color:var(--acc);color:#1a1409}
-.gt.has:hover{color:#1a1409;filter:brightness(1.12)}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--acc);border-radius:8px;padding:10px 16px;z-index:20;max-width:90vw;box-shadow:0 8px 24px rgba(0,0,0,.4)}
-@media (max-height:700px){#recent{display:none}}
-@media (max-width:800px){#info{display:none}main.info #tab{left:0}main.info #empty{left:0}}
+.row{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+
+/* Controls */
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:transparent;border:1px solid var(--edge);border-radius:6px;padding:6px 12px;cursor:pointer;min-height:32px}
+button:hover{border-color:var(--acc)}
+button.primary{background:var(--acc);color:var(--onacc);border-color:var(--acc);font-weight:600}
+button.danger{color:var(--danger);border-color:var(--danger);margin-left:auto}
+button[aria-pressed="true"]{border-color:var(--acc);color:var(--ink);background:color-mix(in srgb,var(--acc) 22%,transparent)}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+select,input[type=text],input[type=password]{background:var(--panel);border:1px solid var(--edge);border-radius:6px;padding:5px 8px}
+::placeholder{color:var(--dim);opacity:1}
+input[type=range]{accent-color:var(--acc)}
+textarea{width:100%;height:42vh;background:var(--panel);border:1px solid var(--edge);border-radius:6px;padding:12px;font:14px/1.5 ui-monospace,"SF Mono",Menlo,"Cascadia Mono",Consolas,monospace}
+
+/* Setup */
+#setup{max-width:560px;margin:8vh auto;padding:0 20px}
+#setup h2{margin:0 0 8px;font-size:22px}
+
+/* Transport */
+#transport{display:flex;align-items:center;gap:18px;padding:10px 16px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--panel) 70%,transparent)}
+#transport .btns{display:flex;align-items:center;gap:8px}
+#transport button{width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center}
+#transport button svg{width:22px;height:22px}
+#transport button.round{width:56px;height:56px;background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+#transport button.round svg{width:26px;height:26px}
+#seek{flex:1;min-width:80px;height:28px;cursor:pointer}
+#t-el,#t-du{font-variant-numeric:tabular-nums;color:var(--dim);min-width:3.2em}
+#t-el{text-align:right}
+
+/* Toolbar */
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line);color:var(--dim)}
+.tools label{display:flex;gap:6px;align-items:center}
 #status{color:var(--dim);font-size:13px}
-#banner{position:absolute;top:0;left:0;right:0;height:var(--bh);z-index:1;display:flex;gap:22px;align-items:center;padding:16px 24px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--panel) 55%,transparent);backdrop-filter:blur(8px)}
-main.info #banner{left:var(--infow)}
-main.eq #banner{right:var(--eqw)}
-#bigart{display:block;width:var(--artsz);height:var(--artsz);flex:none;aspect-ratio:auto}
+
+/* Main stage: info (left), banner + tab (centre), spectrum (right) */
+main{flex:1;min-height:0;position:relative}
+#banner{position:absolute;top:0;left:0;right:0;height:var(--bh);z-index:1;display:flex;gap:20px;align-items:center;padding:16px 24px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--panel) 55%,transparent);backdrop-filter:blur(8px)}
+#bigart{display:block;width:var(--artsz);height:var(--artsz);flex:none;object-fit:cover;border-radius:10px;background:var(--line);box-shadow:0 18px 40px rgba(0,0,0,.45)}
 .btext{min-width:0;flex:1}
-#banner h2{margin:0 0 2px;font-size:40px;font-weight:800;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#ialb{margin-bottom:12px}
+#banner h2{margin:0 0 2px;font-size:clamp(24px,2.6vw,38px);font-weight:800;line-height:1.12;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+main.hastab #banner h2{font-size:26px;-webkit-line-clamp:1;line-clamp:1}
+#ialb{color:var(--dim);font-size:17px;margin-bottom:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main.hastab #ialb{font-size:15px;margin-bottom:6px}
 .bactions{display:flex;flex-wrap:wrap;gap:8px}
-main #tab,main #empty{top:var(--bh)}
-@media (max-width:800px){main.info #banner{left:0}main.eq #banner{right:0}:root{--artsz:96px}#banner h2{font-size:24px}}
-#info{display:flex;flex-direction:column;gap:10px;padding:14px;overflow:auto}
-#facts{margin:0;gap:6px}
-.tile{padding:6px 10px}
-.tile .k{font-size:12px}
-.tile .v{font-size:16px}
-.uglink{margin:0;gap:6px}
-#ugopen{padding:9px;font-size:15px}
+#tab{position:absolute;inset:var(--bh) 0 0 0;overflow:auto;padding:20px 28px 60vh;margin:0;font:20px/1.6 ui-monospace,"SF Mono",Menlo,"Cascadia Mono",Consolas,"Courier New",monospace;white-space:pre;tab-size:4}
+#empty{position:absolute;inset:var(--bh) 0 0 0;padding:40px 56px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+#empty p{margin:0;color:var(--dim);font-size:17px}
+#empty .row button{font-size:17px;padding:12px 22px}
+#editor{position:absolute;inset:0;padding:16px;background:var(--bg);overflow:auto;z-index:2}
+#editor .row{align-items:center}
+main.info #banner,main.info #tab,main.info #empty{left:var(--infow)}
+main.eq #banner,main.eq #tab,main.eq #empty{right:var(--eqw)}
+
+/* Song info panel */
+#info{position:absolute;left:0;top:0;bottom:0;width:var(--infow);display:flex;flex-direction:column;gap:10px;padding:14px;overflow:auto;border-right:1px solid var(--line);background:color-mix(in srgb,var(--panel) 80%,transparent);backdrop-filter:blur(10px)}
+#facts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tile{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-width:0}
+.tile .k{display:block;color:var(--dim);font-size:12px}
+.tile .v{display:block;font-size:16px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.uglink{display:grid;gap:6px}
+.uglink .row2{display:flex;align-items:center;gap:10px}
 .uglink .row2 input{flex:1;min-width:0;padding:7px 9px;font-size:14px}
 .uglink .row2 button{flex:none}
-#ugnote{min-height:1em}
+#ugopen{width:100%;padding:9px;font-size:15px}
+#ugnote{color:var(--dim);font-size:13px;min-height:1em}
 .fields{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}
+.fields label{display:flex;flex-direction:column;gap:2px;color:var(--dim);font-size:13px}
+.fields input,.fields textarea{background:var(--bg);border:1px solid var(--edge);border-radius:6px;padding:8px 10px;font-size:16px}
 .small3{display:flex;gap:10px}
 .small3 input{width:4.4em;text-align:center;padding:6px 4px;font-size:22px;font-weight:700}
 .small3 label:last-child input{width:3em}
 .fields .grow{flex:1;min-height:0}
-.fields .grow textarea{flex:1;height:auto;min-height:48px;resize:none}
+.fields .grow textarea{flex:1;height:auto;min-height:72px;resize:none;line-height:1.4;font-family:inherit}
+
+/* Spectrum panel */
+#eq{position:absolute;right:0;top:0;bottom:0;width:var(--eqw);display:flex;flex-direction:column;border-left:1px solid var(--line);background:color-mix(in srgb,var(--panel) 80%,transparent);backdrop-filter:blur(10px)}
+#eqbpm{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);color:var(--dim);font-size:14px}
+#eqnum{font-size:28px;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums;min-width:1.9em}
+#eqdot{width:16px;height:16px;border-radius:50%;background:var(--acc);opacity:.25;flex:none}
+#eqbpm button{padding:2px 10px;font-size:14px;min-width:36px}
+#eqbpm button:first-of-type{margin-left:auto}
+#eqkey{padding:8px 12px 10px;border-bottom:1px solid var(--line);color:var(--dim);font-size:13px}
+#eqkey .lbl{font-size:12px;letter-spacing:.08em}
+#eqkey b{display:block;font-size:24px;line-height:1.25;color:var(--ink)}
 #eqsave{margin:8px 12px}
-#rinfo{margin-left:8px;font-size:12px;text-transform:none;letter-spacing:0;color:var(--dim)}
-#rrefresh{padding:0 8px;margin-left:8px;font-size:13px;line-height:1.4;text-transform:none;letter-spacing:0}
-.songcell{flex:1 1 220px;min-width:220px;max-width:340px}
-.song{width:100%}
-.artist{width:150px}
-.artist b{white-space:normal;overflow:visible;line-height:1.2}
+#eqc{flex:1;width:100%;min-height:0;display:block}
+#eqbar{padding:8px 12px;font-size:13px;color:var(--dim);border-top:1px solid var(--line)}
+#eqbar button{margin-top:6px;width:100%}
+#eq.asking #eqc{display:none}
+#eq.asking #eqbar{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:12px;padding:24px;border-top:0;font-size:15px}
+#eq.asking #eqbar button{width:auto;padding:10px 20px;background:var(--acc);color:var(--onacc);border-color:var(--acc);font-weight:600}
+
+/* Recent plays */
+#recent{border-top:1px solid var(--line);background:color-mix(in srgb,var(--panel) 85%,transparent);backdrop-filter:blur(10px);padding:8px 16px 10px}
+#recent h3{margin:0 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:600;display:flex;align-items:center;gap:8px}
+#rinfo{font-size:12px;text-transform:none;letter-spacing:0;color:var(--dim);font-weight:400}
+#rrefresh{padding:0;width:32px;height:32px;font-size:15px;line-height:1;text-transform:none;letter-spacing:0}
+.strip{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin}
+.strip+h3{margin-top:4px}
+.songcell{position:relative;flex:1 1 220px;min-width:220px;max-width:340px}
+button.song,button.artist{background:transparent;border:0;border-radius:10px;color:inherit;cursor:pointer;text-align:left;font:inherit}
+button.song{display:flex;gap:10px;align-items:center;width:100%;padding:4px}
+.song>div{min-width:0}
+.song img{width:60px;height:60px;border-radius:6px;object-fit:cover;background:var(--line);box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.song b,.artist b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song small,.artist small{color:var(--dim);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button.song.now{background:color-mix(in srgb,var(--acc) 16%,transparent);box-shadow:inset 3px 0 0 var(--acc)}
+button.artist{flex:0 0 auto;display:flex;align-items:center;gap:8px;max-width:240px;padding:4px 10px 4px 4px;border-radius:999px}
+.artist img{width:36px;height:36px;border-radius:50%;object-fit:cover;background:var(--line);flex:none}
+.artist>div{min-width:0}
+.artist b{font-size:14px;line-height:1.2}
+.artist small{font-size:12px;line-height:1.2}
+button.song:hover,button.artist:hover{background:color-mix(in srgb,var(--acc) 18%,transparent)}
+button.song:hover img,button.artist:hover img{filter:brightness(1.15)}
+.gt{position:absolute;left:34px;bottom:2px;width:32px;height:32px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--bg);border:1px solid var(--edge);color:var(--dim)}
+.gt svg{width:16px;height:16px}
+.gt:hover{border-color:var(--acc);color:var(--acc)}
+.gt.has{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+.gt.has:hover{color:var(--onacc);filter:brightness(1.12)}
+#recentmsg{color:var(--dim);margin:0}
+#recentmsg button{margin-left:8px}
+
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--acc);border-radius:8px;padding:10px 16px;z-index:20;max-width:90vw;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+#toast button{margin-left:10px}
+
+/* Responsive: keep these last so they win the cascade. */
+@media (max-width:800px){
+  :root{--artsz:80px}
+  #info,#eq{display:none!important}
+  main.info #banner,main.info #tab,main.info #empty{left:0}
+  main.eq #banner,main.eq #tab,main.eq #empty{right:0}
+  #banner h2{font-size:24px}
+  #empty{padding:24px}
+}
+@media (max-width:700px){#transport{gap:8px}#transport .btns{gap:4px}}
+@media (max-height:700px){#recent{display:none}}
+@media (prefers-reduced-motion: reduce){#eqdot{transition:none}}
 </style>
 </head>
 <body>
@@ -181,26 +186,26 @@ main #tab,main #empty{top:var(--bh)}
   </div>
   <div class="tools">
     <label>Size <input id="size" type="range" min="12" max="36" value="20"></label>
-    <button id="infotoggle">Song info</button>
-    <button id="rtoggle">Recent</button>
-    <button id="eqtoggle">Spectrum</button>
-    <span id="status"></span>
+    <button id="infotoggle" type="button" aria-pressed="true">Song info</button>
+    <button id="rtoggle" type="button" aria-pressed="true">Recent</button>
+    <button id="eqtoggle" type="button" aria-pressed="false">Spectrum</button>
+    <span id="status" role="status"></span>
   </div>
   <main class="info">
     <aside id="info">
       <div id="facts"></div>
       <div class="uglink">
-        <button id="ugopen" type="button" class="primary hide">Open on Ultimate Guitar</button>
+        <button id="ugopen" type="button" class="primary hide">Open my saved link</button>
         <div class="row2"><input id="ugurl" type="text" placeholder="Paste Ultimate Guitar link" aria-label="Ultimate Guitar link for this song"><button id="ugsave" type="button">Save</button></div>
-        <span id="ugnote"></span>
+        <span id="ugnote" role="status"></span>
       </div>
       <div class="fields">
         <div class="small3">
-          <label>Key<input id="f-key" type="text" maxlength="3" placeholder="Am" autocomplete="off"></label>
-          <label>BPM<input id="f-bpm" type="text" maxlength="3" inputmode="numeric" placeholder="120" autocomplete="off"></label>
-          <label>Capo<input id="f-capo" type="text" maxlength="2" inputmode="numeric" placeholder="0" autocomplete="off"></label>
+          <label>Key<input id="f-key" type="text" maxlength="3" placeholder="–" autocomplete="off"></label>
+          <label>BPM<input id="f-bpm" type="text" maxlength="3" inputmode="numeric" placeholder="–" autocomplete="off"></label>
+          <label>Capo<input id="f-capo" type="text" maxlength="2" inputmode="numeric" placeholder="–" autocomplete="off"></label>
         </div>
-        <label>Tuning<input id="f-tuning" type="text" placeholder="Standard"></label>
+        <label>Tuning<input id="f-tuning" type="text" placeholder="e.g. Standard, Drop D"></label>
         <label class="grow">Notes<textarea id="f-notes" placeholder="Strumming, tricky changes, anything to remember"></textarea></label>
       </div>
     </aside>
@@ -210,30 +215,31 @@ main #tab,main #empty{top:var(--bh)}
         <h2 id="itl">Nothing playing</h2>
         <div id="ialb">Start a song in Spotify</div>
         <div class="bactions">
-          <button id="ugall" class="hide">Open all versions</button>
-          <button id="ug" class="hide">Open saved version</button>
-          <button id="edit" class="hide">Paste a tab</button>
+          <button id="ugall" type="button" class="hide">Search Ultimate Guitar</button>
+          <button id="ug" type="button" class="hide">Open my saved link</button>
+          <button id="edit" type="button" class="hide">Paste a tab</button>
         </div>
       </div>
     </div>
     <pre id="tab"></pre>
     <aside id="eq" class="hide" aria-label="Live spectrum from the microphone">
-      <div id="eqbpm"><span id="eqdot"></span><b id="eqnum">--</b><span>BPM</span><button id="eqhalf" type="button" title="Estimate is double the real tempo">½</button><button id="eqdouble" type="button" title="Estimate is half the real tempo">×2</button></div>
+      <div id="eqbpm"><span id="eqdot"></span><b id="eqnum">--</b><span>BPM</span><button id="eqhalf" type="button" aria-pressed="false" aria-label="Halve the BPM estimate" title="Estimate is double the real tempo">½</button><button id="eqdouble" type="button" aria-pressed="false" aria-label="Double the BPM estimate" title="Estimate is half the real tempo">×2</button></div>
       <div id="eqkey"><span class="lbl">KEY (APPROX.)</span><b id="eqkeynum">--</b><div id="eqkeyalt"></div></div>
       <button id="eqsave" type="button" class="primary hide">Save key &amp; BPM to song info</button>
       <canvas id="eqc"></canvas>
-      <div id="eqbar"><span id="eqmsg"></span><button id="eqenable" type="button" class="hide">Enable microphone</button></div>
+      <div id="eqbar"><span id="eqmsg" role="status"></span><button id="eqenable" type="button" class="hide">Enable microphone</button></div>
     </aside>
     <div id="empty" class="hide">
-      <div class="row"><button class="primary hide" id="add-saved">Open saved version</button><button class="primary" id="add-find">Open all versions</button></div>
+      <p>No tab saved for this song yet.</p>
+      <div class="row"><button type="button" class="primary hide" id="add-saved">Open my saved link</button><button type="button" class="primary" id="add-find">Search Ultimate Guitar</button><button type="button" id="add-paste">Paste a tab</button></div>
     </div>
-    <div id="editor" class="hide" style="position:absolute;inset:0;padding:16px;background:var(--bg);overflow:auto">
+    <div id="editor" class="hide">
       <textarea id="ta" aria-label="Tab text" placeholder="Paste tab or chords here"></textarea>
-      <div class="row"><button class="primary" id="save">Save tab</button><button id="cancel">Cancel</button><button id="del">Delete tab</button></div>
+      <div class="row"><button type="button" class="primary" id="save">Save tab</button><button type="button" id="cancel">Cancel</button><button type="button" class="danger" id="del">Delete tab</button></div>
     </div>
   </main>
   <footer id="recent">
-    <h3>Recently played songs <button id="rrefresh" type="button" title="Refresh recent plays">↻</button> <span id="rinfo"></span></h3>
+    <h3>Recently played songs <button id="rrefresh" type="button" title="Refresh recent plays" aria-label="Refresh recent plays">↻</button> <span id="rinfo"></span></h3>
     <div class="strip" id="rsongs"></div>
     <h3>Recently played artists</h3>
     <div class="strip" id="rartists"></div>
@@ -303,7 +309,6 @@ async function poll(){
       $("artist").textContent = j.item.artists.map(a=>a.name).join(", ");
       $("art").src = (j.item.album.images[2]||j.item.album.images[0]||{}).url || "";
       $("art").alt = "Album art for " + j.item.album.name;
-      $("ugall").classList.remove("hide"); $("edit").classList.remove("hide");
       show(); $("tab").scrollTop = 0;
       track = {id: j.item.id}; fillInfo(j.item); loadFields(); loadRecent(); eqReset();
     }
@@ -311,7 +316,10 @@ async function poll(){
 }
 function show(){
   const tab = store.get("tab:" + cur);
-  $("edit").textContent = tab ? "Edit tab" : "Paste a tab";
+  $("edit").textContent = "Edit tab";
+  // With no tab, the empty state carries the actions; with a tab they move up into the compact banner.
+  $("edit").classList.toggle("hide", !tab || !cur); $("ugall").classList.toggle("hide", !tab || !cur);
+  document.querySelector("main").classList.toggle("hastab", !!tab);
   $("editor").classList.add("hide");
   $("tab").textContent = tab || "";
   $("empty").classList.toggle("hide", !!tab);
@@ -319,10 +327,14 @@ function show(){
   refreshUg();
 }
 function openEditor(){ $("ta").value = store.get("tab:"+cur) || ""; $("editor").classList.remove("hide"); $("ta").focus(); }
-$("edit").onclick = openEditor;
+$("edit").onclick = $("add-paste").onclick = openEditor;
 $("cancel").onclick = show;
 $("save").onclick = () => { const v = $("ta").value; if(v.trim()){ store.set("tab:"+cur, v); show(); applyTabInfo(v); } else show(); };
-$("del").onclick = () => { store.del("tab:"+cur); show(); };
+$("del").onclick = () => {
+  const key = cur, old = store.get("tab:" + key);
+  store.del("tab:" + key); show();
+  if(old) toast("Tab deleted.", "Undo", () => { store.set("tab:" + key, old); $("toast").classList.add("hide"); if(cur === key) show(); });
+};
 const UGOK = /^https:\/\/(tabs|www)\.ultimate-guitar\.com\//;
 function popup(url){ window.open(url, "_blank", "noopener,noreferrer"); }
 const searchUrl = () => "https://www.ultimate-guitar.com/search.php?search_type=title&value=" + encodeURIComponent($("artist").textContent.split(",")[0] + " " + $("title").textContent);
@@ -330,7 +342,7 @@ function searchUg(){ popup(searchUrl()); }
 function refreshUg(){
   const saved = store.get("ug:" + cur) || "", u = saved || idxLink();
   $("ugurl").value = u;
-  $("ug").classList.toggle("hide", !u);
+  $("ug").classList.toggle("hide", !u || !store.get("tab:" + cur));
   $("add-saved").classList.toggle("hide", !u);
   $("add-find").classList.toggle("primary", !u);
   $("ugopen").classList.toggle("hide", !u);
@@ -401,6 +413,7 @@ async function tryFeatures(id){
 $("infotoggle").onclick = () => {
   const hidden = $("info").classList.toggle("hide");
   document.querySelector("main").classList.toggle("info", !hidden);
+  $("infotoggle").setAttribute("aria-pressed", String(!hidden));
 };
 
 async function loadRecent(){
@@ -484,14 +497,15 @@ function renderRecent(items){
     try{
       const d = document.createElement("button"); d.type = "button"; d.className = "artist";
       const im = document.createElement("img"); im.src = a.img; im.alt = "";
+      const w = document.createElement("div");
       const b = document.createElement("b"); b.textContent = a.name;
       const sm = document.createElement("small"); sm.textContent = a.n + (a.n === 1 ? " song" : " songs");
-      d.append(im, b, sm); d.title = "Play the latest song by " + a.name + ": " + a.song; d.onclick = () => playUri(a.uri, a.song); ra.append(d);
+      w.append(b, sm); d.append(im, w); d.title = "Play the latest song by " + a.name + ": " + a.song; d.onclick = () => playUri(a.uri, a.song); ra.append(d);
     }catch(e){ console.warn("Skipped a recent artist:", e); }
   });
 }
 $("rrefresh").onclick = () => loadRecent();
-$("rtoggle").onclick = () => $("recent").classList.toggle("hide");
+$("rtoggle").onclick = () => { const hidden = $("recent").classList.toggle("hide"); $("rtoggle").setAttribute("aria-pressed", String(!hidden)); };
 
 const ordinal = n => n + ["th","st","nd","rd"][(n % 100 > 10 && n % 100 < 14) ? 0 : (n % 10 < 4 ? n % 10 : 0)];
 function extractInfo(text){
@@ -520,20 +534,21 @@ function applyTabInfo(text, quiet){
   });
   if(got.length){ saveFields(); if(!quiet) toast("Pulled from the tab: " + got.join(", ")); }
 }
-const EQ_BANDS = 24, EQ_LO = 40, EQ_HI = 12000;
+const EQ_BANDS = 12, EQ_LO = 50, EQ_HI = 12000;
 let eqCtx = null, eqAn = null, eqStream = null, eqRaf = 0, eqBuf = null, eqPrev = null, eqRanges = [], eqRole = [];
-let eqLevels = new Array(EQ_BANDS).fill(0), eqPeaks = new Array(EQ_BANDS).fill(0), eqColors = null, eqTick = 0, eqT0 = 0;
+// Bar state: spring position and velocity per bar, plus a floating cap that falls under gravity.
+let eqLevels = new Array(EQ_BANDS).fill(0), eqVel = new Array(EQ_BANDS).fill(0), eqPeaks = new Array(EQ_BANDS).fill(0), eqCapV = new Array(EQ_BANDS).fill(0), eqCapHold = new Array(EQ_BANDS).fill(0), eqLastVis = 0, eqColors = null, eqTick = 0, eqT0 = 0;
 let kBins = [1, 1], sBinsA = [1, 1], sBinsB = [1, 1];
 let eqAvgL = 1, eqAvgS = 1, kickPulse = 0, snarePulse = 0, lastKick = 0, lastSnare = 0;
 let eqEnv = [], eqScale = 1, eqBpm = 0, eqLastTempo = 0;
 let eqAn3 = null, eqBuf3 = null, eqPrev3 = null, eqOnBands = [], eqOnAvg = [];
-function eqMsg(text, btn){ $("eqmsg").textContent = text; $("eqenable").classList.toggle("hide", !btn); }
+function eqMsg(text, btn){ $("eqmsg").textContent = text; $("eqenable").classList.toggle("hide", !btn); $("eq").classList.toggle("asking", !!btn); }
 function eqShow(){
   const v = eqBpm ? Math.round(eqBpm * eqScale) : 0;
   $("eqnum").textContent = v || "--";
   eqSaveVis();
-  $("eqhalf").classList.toggle("on", eqScale === 0.5);
-  $("eqdouble").classList.toggle("on", eqScale === 2);
+  $("eqhalf").setAttribute("aria-pressed", String(eqScale === 0.5));
+  $("eqdouble").setAttribute("aria-pressed", String(eqScale === 2));
 }
 function eqReset(){
   eqEnv = []; eqBpm = 0; eqScale = 1; eqLastTempo = 0; eqUpd = 0; if(typeof eqHist !== "undefined") eqHist.fill(0);
@@ -716,7 +731,7 @@ function eqStop(){
   if(eqStream) eqStream.getTracks().forEach(t => t.stop());
   if(eqCtx) eqCtx.close();
   eqCtx = eqAn = eqAn2 = eqAn3 = eqStream = null;
-  eqLevels.fill(0); eqPeaks.fill(0); eqReset();
+  eqLevels.fill(0); eqVel.fill(0); eqPeaks.fill(0); eqCapV.fill(0); eqCapHold.fill(0); eqReset();
 }
 // Onset strength: half-wave-rectified level rise in 7 octave bands, each scaled by its own running average so
 // no single band (a loud bass line, say) swamps the others. Works for drums and strummed guitar alike.
@@ -733,6 +748,53 @@ function eqOnset(){
   eqPrev3.set(eqBuf3);
   return tot / eqOnBands.length;
 }
+// Twelve vertical bars on a baseline with a soft reflection. Each bar chases its level on a spring, so it
+// overshoots a little and settles; caps float on top and fall back under gravity. Kick and snare bands glow.
+function eqDraw(g, W, H, dpr, rm){
+  g.clearRect(0, 0, W, H);
+  const n = EQ_BANDS, padX = 14 * dpr, base = H * 0.8, top = 14 * dpr, slot = (W - 2 * padX) / n, bw = slot * 0.62, r = Math.min(bw / 2, 6 * dpr);
+  const L = eqColors.light ? 42 : 60, hueAt = i => (38 - 215 * i / (n - 1) + 360) % 360;
+  if(!rm && kickPulse > 0.05){ // low bloom behind the bars on a kick
+    const rg = g.createRadialGradient(W / 2, base, 0, W / 2, base, W * 0.7);
+    rg.addColorStop(0, "hsl(" + hueAt(0) + " 90% " + L + "% / " + (0.22 * kickPulse) + ")"); rg.addColorStop(1, "hsl(" + hueAt(0) + " 90% " + L + "% / 0)");
+    g.fillStyle = rg; g.fillRect(0, 0, W, H);
+  }
+  g.globalAlpha = 0.35; g.fillStyle = eqColors.dim; g.fillRect(padX, base + dpr, W - 2 * padX, dpr);
+  for(let i = 0; i < n; i++){
+    let db = -140; const [lo, hi] = eqRanges[i];
+    for(let k = lo; k <= hi; k++) if(eqBuf[k] > db) db = eqBuf[k];
+    let v = Math.max(0, Math.min(1, (db + 100) / 65));
+    const role = eqRole[i], p = rm ? 0 : (role === "k" ? kickPulse : (role === "s" ? snarePulse : 0));
+    v = Math.min(1, Math.pow(v, 0.9) * (role === "k" ? 1.15 + 0.5 * p : (role === "s" ? 1.1 + 0.4 * p : 1)));
+    if(rm){ eqLevels[i] += (v - eqLevels[i]) * 0.3; eqVel[i] = 0; }
+    else { eqVel[i] = (eqVel[i] + (v - eqLevels[i]) * 0.3) * 0.62; eqLevels[i] = Math.max(0, Math.min(1.06, eqLevels[i] + eqVel[i])); }
+    const lv = eqLevels[i];
+    if(lv >= eqPeaks[i]){ eqPeaks[i] = lv; eqCapV[i] = 0; eqCapHold[i] = rm ? 0 : 18; }
+    else if(eqCapHold[i] > 0) eqCapHold[i]--;
+    else { eqCapV[i] += 0.0018; eqPeaks[i] = Math.max(lv, eqPeaks[i] - eqCapV[i]); }
+    const x = padX + i * slot + (slot - bw) / 2, h = Math.max(2 * dpr, lv * (base - top)), y = base - h, hue = hueAt(i);
+    const col = "hsl(" + hue + " 88% " + L + "%)", hi2 = "hsl(" + ((hue + 18) % 360) + " 95% " + (L + 14) + "%)";
+    const gr = g.createLinearGradient(0, base, 0, top);
+    gr.addColorStop(0, "hsl(" + hue + " 80% " + (L - 12) + "% / 0.85)"); gr.addColorStop(0.6, col); gr.addColorStop(1, hi2);
+    if(p > 0.05){ g.shadowColor = col; g.shadowBlur = (4 + 14 * p) * dpr; }
+    g.globalAlpha = 1; g.fillStyle = gr;
+    g.beginPath(); g.roundRect(x, y, bw, h, [r, r, 2 * dpr, 2 * dpr]); g.fill();
+    g.shadowBlur = 0;
+    const rf = g.createLinearGradient(0, base + 3 * dpr, 0, base + 3 * dpr + h * 0.45);  // reflection
+    rf.addColorStop(0, "hsl(" + hue + " 88% " + L + "% / 0.22)"); rf.addColorStop(1, "hsl(" + hue + " 88% " + L + "% / 0)");
+    g.fillStyle = rf; g.fillRect(x, base + 3 * dpr, bw, Math.min(h * 0.45, H - base));
+    const cy = Math.max(2 * dpr, base - eqPeaks[i] * (base - top) - 7 * dpr);  // floating cap
+    g.globalAlpha = 0.9; g.fillStyle = eqColors.ink;
+    g.beginPath(); g.roundRect(x, cy, bw, 3 * dpr, 1.5 * dpr); g.fill();
+  }
+  g.globalAlpha = 0.8; g.fillStyle = eqColors.dim; g.textAlign = "center"; g.textBaseline = "top";
+  g.font = (10 * dpr) + "px ui-monospace, Menlo, Consolas, monospace";
+  [[80, "kick"], [250, "snare"], [1000, "1k"], [3500, "snap"], [10000, "10k"]].forEach(([f, t]) => {
+    const i = Math.min(n - 1, Math.floor(n * Math.log(f / EQ_LO) / Math.log(EQ_HI / EQ_LO)));
+    g.fillText(t, padX + (i + 0.5) * slot, H - 14 * dpr);
+  });
+  g.globalAlpha = 1; g.textAlign = "start";
+}
 function eqLoop(){
   if(!eqAn) return;
   const now = performance.now();
@@ -740,7 +802,7 @@ function eqLoop(){
   if(c.width !== Math.round(r.width * dpr) || c.height !== Math.round(r.height * dpr)){ c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
   if(!eqColors || eqTick++ % 120 === 0){
     const cs = getComputedStyle(document.documentElement);
-    eqColors = {ink: cs.getPropertyValue("--ink").trim() || "#efe6d8", dim: cs.getPropertyValue("--dim").trim() || "#9a8f7e", light: matchMedia("(prefers-color-scheme: light)").matches};
+    eqColors = {ink: cs.getPropertyValue("--ink").trim() || "#efe6d8", dim: cs.getPropertyValue("--dim").trim() || "#9a8f7e", light: matchMedia("(prefers-color-scheme: light)").matches, reduce: matchMedia("(prefers-reduced-motion: reduce)").matches};
   }
   eqAn.getFloatFrequencyData(eqBuf);
   const flux = (a, b) => { let sum = 0, cnt = 0; for(let k = a; k <= b; k++){ const d = Math.max(-100, eqBuf[k]) - Math.max(-100, eqPrev[k]); if(d > 0) sum += d; cnt++; } return cnt ? sum / cnt : 0; };
@@ -749,44 +811,19 @@ function eqLoop(){
   const rl = fl / Math.max(eqAvgL, 1), rs = fs / Math.max(eqAvgS, 1);
   eqAvgL = eqAvgL * 0.98 + fl * 0.02; eqAvgS = eqAvgS * 0.98 + fs * 0.02;
   if(now - eqT0 > 800){
-    if(rl > 2.2 && now - lastKick > 140){ kickPulse = 1; lastKick = now; }
-    if(rs > 2.2 && now - lastSnare > 120){ snarePulse = 1; lastSnare = now; }
+    if(rl > 2.2 && now - lastKick > 140){ lastKick = now; if(now - eqLastVis > 330){ kickPulse = 1; eqLastVis = now; } }
+    if(rs > 2.2 && now - lastSnare > 120){ lastSnare = now; if(now - eqLastVis > 330){ snarePulse = 1; eqLastVis = now; } }
     eqEnv.push({t: now, v: eqOnset()});
     while(eqEnv.length && now - eqEnv[0].t > 13000) eqEnv.shift();
     if(now - eqLastTempo > 500){ eqLastTempo = now; eqUpdateTempo(); }
     if(now - eqLastKey > 125){ eqLastKey = now; eqAn2.getFloatFrequencyData(eqBuf2); eqKeyFeed(eqBuf2); }
   }
   kickPulse *= 0.88; snarePulse *= 0.88;
-  const pulse = Math.max(kickPulse, snarePulse), dot = $("eqdot");
-  dot.style.opacity = 0.25 + 0.75 * pulse; dot.style.transform = "scale(" + (1 + 0.7 * pulse) + ")";
-
-  const g = c.getContext("2d"), W = c.width, H = c.height, bh = H / EQ_BANDS, L = eqColors.light ? 45 : 62;
-  g.clearRect(0, 0, W, H);
-  g.font = (10 * dpr) + "px ui-monospace, Menlo, Consolas, monospace"; g.textBaseline = "middle"; g.fillStyle = eqColors.dim; g.globalAlpha = 0.75;
-  [[80,"kick"],[200,"snare"],[1000,"1k"],[3500,"snap"],[10000,"10k"]].forEach(([f, t]) => {
-    const i = EQ_BANDS * Math.log(f / EQ_LO) / Math.log(EQ_HI / EQ_LO);
-    g.fillText(t, 6 * dpr, H - i * bh);
-  });
-  for(let i = 0; i < EQ_BANDS; i++){
-    let db = -140; const [lo, hi] = eqRanges[i];
-    for(let k = lo; k <= hi; k++) if(eqBuf[k] > db) db = eqBuf[k];
-    let v = Math.max(0, Math.min(1, (db + 100) / 65));
-    const role = eqRole[i], p = role === "k" ? kickPulse : (role === "s" ? snarePulse : 0);
-    const gain = role === "k" ? 1.3 + 0.9 * kickPulse : (role === "s" ? 1.2 + 0.8 * snarePulse : 1);
-    v = Math.min(1, Math.pow(v, 0.9) * gain);
-    eqLevels[i] = Math.max(v, eqLevels[i] * 0.86);
-    eqPeaks[i] = Math.max(eqLevels[i], eqPeaks[i] - 0.012);
-    const hue = Math.round(280 * i / (EQ_BANDS - 1)), col = "hsl(" + hue + " 90% " + L + "%)";
-    const y = H - (i + 1) * bh + bh * 0.15, h = bh * 0.7, w = eqLevels[i] * W * 0.92;
-    const lg = g.createLinearGradient(W - w, 0, W, 0);
-    lg.addColorStop(0, col); lg.addColorStop(1, "hsl(" + hue + " 90% " + L + "% / 0.3)");
-    if(p > 0.05){ g.shadowColor = col; g.shadowBlur = (6 + 18 * p) * dpr; }
-    g.globalAlpha = 0.95; g.fillStyle = lg; g.fillRect(W - w, y, w, h);
-    g.shadowBlur = 0;
-    g.globalAlpha = 1; g.fillStyle = col; g.fillRect(W - w, y, 3 * dpr, h);
-    g.globalAlpha = 0.8; g.fillStyle = eqColors.ink; g.fillRect(W - eqPeaks[i] * W * 0.92 - 2 * dpr, y, 2 * dpr, h);
-  }
-  g.globalAlpha = 1;
+  const rm = eqColors.reduce, pulse = rm ? 0 : Math.max(kickPulse, snarePulse), dot = $("eqdot");
+  dot.style.opacity = rm ? (now - Math.max(lastKick, lastSnare) < 150 ? 1 : 0.35) : 0.25 + 0.75 * pulse;
+  dot.style.transform = "scale(" + (1 + 0.7 * pulse) + ")";
+  if(rm && (eqTick & 1)){ eqRaf = requestAnimationFrame(eqLoop); return; } // half frame rate when motion is reduced
+  eqDraw(c.getContext("2d"), c.width, c.height, dpr, rm);
   eqRaf = requestAnimationFrame(eqLoop);
 }
 $("eqhalf").onclick = () => { eqScale = eqScale === 0.5 ? 1 : 0.5; eqShow(); };
@@ -802,6 +839,7 @@ function showEq(on){
   $("eq").classList.toggle("hide", !on);
   document.querySelector("main").classList.toggle("eq", on);
   store.set("eq", on ? "1" : "0");
+  $("eqtoggle").setAttribute("aria-pressed", String(on));
 }
 $("eqtoggle").onclick = async () => {
   const on = $("eq").classList.contains("hide");
@@ -839,6 +877,8 @@ function updateTransport(){
   if(!cur) return;
   const pos = curPos();
   if(!seeking){ sk.max = state.duration; sk.value = pos; $("t-el").textContent = fmt(pos); }
+  const vt = fmt(seeking ? +sk.value : pos) + " of " + fmt(state.duration);
+  if(sk.getAttribute("aria-valuetext") !== vt) sk.setAttribute("aria-valuetext", vt);
   $("t-du").textContent = fmt(state.duration);
 }
 async function ctrl(method, path){
@@ -891,7 +931,7 @@ renderPlay();
 let toastT;
 function toast(msg, label, fn){
   const t = $("toast"); t.textContent = msg;
-  if(label){ const b = document.createElement("button"); b.textContent = label; b.style.marginLeft = "10px"; b.onclick = fn; t.append(b); }
+  if(label){ const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.onclick = fn; t.append(b); }
   t.classList.remove("hide"); clearTimeout(toastT);
   toastT = setTimeout(() => t.classList.add("hide"), label ? 12000 : 6000);
 }
